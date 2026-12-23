@@ -1,6 +1,12 @@
-# Yapay Zeka Kodlama Asistanı Kuralları
 
-1. Tüm kaynak kodlar `src/` altında, tüm testler `tests/` altında yer almalıdır.
-2. Her yeni özellik veya endpoint eklendiğinde mutlaka ilgili birim/entegrasyon testi yazılmalıdır.
-3. Gizli anahtarlar (API key, DB şifresi) asla koda gömülmemeli, `.env` üzerinden okunmalıdır.
-4. Kod değişikliklerinden sonra linter ve test komutları çalıştırılmalıdır.
+
+
+```markdown
+# Yapay Zeka Kodlama Asistanı Kuralları (DeadDrop)
+
+1. **Dizin Yapısı:** Tüm uygulama kodları `src/` altında, tüm birim ve entegrasyon testleri `tests/` altında yer almalıdır.
+2. **Teknoloji Yığını:** Backend için Python 3.11+ ve FastAPI, testler için `pytest`, lint için `ruff` kullanılmalıdır.
+3. **Güvenlik:** Şifreleme anahtarı (`ENCRYPTION_KEY`) ve veritabanı bağlantısı (`DATABASE_URL`) asla koda gömülmemeli, `.env` üzerinden okunmalıdır.
+4. **Test Zorunluluğu:** Her yeni API uç noktası ve iş mantığı (şifreleme, TTL süresi, tek kullanımlık imha, parola hatası) için `tests/` altında en az bir otomatik test yazılmalıdır.
+5. **Hata Yönetimi:** Süresi dolmuş veya imha edilmiş notlar için mutlaka `410 Gone`, yanlış parola için `403 Forbidden`, geçersiz girdi için `422/400` HTTP durum kodları dönülmelidir.
+6. **Kod Kalitesi:** Her değişiklikten sonra `ruff check .` ve `pytest` komutları çalıştırılarak temiz geçtiği doğrulanmalıdır.
