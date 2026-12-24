@@ -115,4 +115,4 @@ newNoteBtn.addEventListener("click", () => {
   createSection.classList.remove("hidden");
 });
 
-loadStats();
+void loadStats();

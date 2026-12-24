@@ -1,12 +1,11 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 from pathlib import Path
-
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
+from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -27,8 +26,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="DeadDrop API", version="1.0.0", lifespan=lifespan)
+
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+DB_DEPENDENCY = Depends(get_db)
 
 
 @app.get("/", include_in_schema=False)
@@ -37,7 +39,7 @@ def index_page():
 
 
 @app.get("/s/{secret_id}", include_in_schema=False)
-def reveal_page():
+def reveal_page(secret_id: str):
     return FileResponse(STATIC_DIR / "reveal.html")
 
 
@@ -45,19 +47,21 @@ class SecretCreateRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=10_000)
     max_views: int = Field(default=1, ge=1, le=20)
     ttl_minutes: int = Field(default=60, ge=1, le=10_080)
-    passphrase: Optional[str] = Field(default=None, max_length=128)
+    passphrase: Optional[str] = Field(default=None, max_length=128)  # noqa: UP045
 
 
 class SecretRevealRequest(BaseModel):
-    passphrase: Optional[str] = None
+    passphrase: Optional[str] = None  # noqa: UP045
 
 
 def _ensure_utc(dt: datetime) -> datetime:
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    if dt.tzinfo is not None:
+        return dt
+    return dt.replace(tzinfo=timezone.utc)  # noqa: UP017
 
 
 def _log_access(
-    db: Session, secret_id: Optional[str], action: str, status_code: int
+    db: Session, secret_id: Optional[str], action: str, status_code: int  # noqa: UP045
 ) -> None:
     db.add(AccessLog(secret_id=secret_id, action=action, status_code=status_code))
 
@@ -72,7 +76,7 @@ def _increment_stat(db: Session, created: int = 0, destroyed: int = 0) -> None:
 
 
 @app.get("/health")
-def health_check(db: Session = Depends(get_db)):
+def health_check(db: Session = DB_DEPENDENCY):
     db.execute(text("SELECT 1"))
     return {
         "status": "ok",
@@ -82,7 +86,7 @@ def health_check(db: Session = Depends(get_db)):
 
 
 @app.get("/api/stats")
-def get_stats(db: Session = Depends(get_db)):
+def get_stats(db: Session = DB_DEPENDENCY):
     stat = db.get(SystemStat, 1)
     return {
         "total_created": stat.total_created if stat else 0,
@@ -94,7 +98,7 @@ def get_stats(db: Session = Depends(get_db)):
 def create_secret(
     payload: SecretCreateRequest,
     request: Request,
-    db: Session = Depends(get_db),
+    db: Session = DB_DEPENDENCY,
 ):
     now = utc_now()
     pass_hash = (
@@ -123,7 +127,7 @@ def create_secret(
 
 
 @app.get("/api/secrets/{secret_id}/status")
-def secret_status(secret_id: str, db: Session = Depends(get_db)):
+def secret_status(secret_id: str, db: Session = DB_DEPENDENCY):
     note = db.get(SecretNote, secret_id)
     if note is None:
         raise HTTPException(
@@ -153,8 +157,8 @@ def secret_status(secret_id: str, db: Session = Depends(get_db)):
 @app.post("/api/secrets/{secret_id}/reveal")
 def reveal_secret(
     secret_id: str,
-    payload: Optional[SecretRevealRequest] = None,
-    db: Session = Depends(get_db),
+    payload: Optional[SecretRevealRequest] = None,  # noqa: UP045
+    db: Session = DB_DEPENDENCY,
 ):
     query = db.query(SecretNote).filter(SecretNote.id == secret_id)
     if db.get_bind().dialect.name == "postgresql":
