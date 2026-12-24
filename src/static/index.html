@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeadDrop — Tek Kullanımlık Şifreli Notlar</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <a class="brand" href="/">Dead<span>Drop</span></a>
+        <p class="subtitle">Oku-ve-imha-et mantığıyla şifreli metin paylaşımı</p>
+      </div>
+      <div class="stats" aria-label="Sistem istatistikleri">
+        <span class="stat-pill">Oluşturulan:<strong id="stats-created">0</strong></span>
+        <span class="stat-pill">İmha Edilen:<strong id="stats-destroyed">0</strong></span>
+      </div>
+    </header>
+
+    <main class="card">
+      <section id="create-section">
+        <form id="secret-form">
+          <div class="field">
+            <div class="label-row">
+              <label for="content">Gizli Not</label>
+              <span class="char-count" id="char-count">0 / 10000</span>
+            </div>
+            <textarea
+              id="content"
+              maxlength="10000"
+              placeholder="Parola, API anahtarı veya geçici metni buraya yazın..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="max-views">Maksimum Okunma Hakkı</label>
+              <select id="max-views">
+                <option value="1" selected>1 kez (hemen imha)</option>
+                <option value="2">2 kez</option>
+                <option value="3">3 kez</option>
+                <option value="5">5 kez</option>
+                <option value="10">10 kez</option>
+                <option value="20">20 kez</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="ttl-minutes">Geçerlilik Süresi (TTL)</label>
+              <select id="ttl-minutes">
+                <option value="5">5 dakika</option>
+                <option value="15">15 dakika</option>
+                <option value="60" selected>1 saat</option>
+                <option value="1440">24 saat</option>
+                <option value="10080">7 gün</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="passphrase">Erişim Parolası (İsteğe bağlı)</label>
+            <input
+              id="passphrase"
+              type="password"
+              maxlength="128"
+              autocomplete="new-password"
+              placeholder="Linki açmak için ekstra parola belirleyin"
+            >
+          </div>
+
+          <div id="form-error" class="banner banner-danger hidden" role="alert"></div>
+
+          <button id="submit-btn" class="btn btn-primary" type="submit">
+            Şifreli Link Oluştur
+          </button>
+        </form>
+      </section>
+
+      <section id="result-section" class="hidden">
+        <h2>Şifreli Link Hazır</h2>
+        <p class="muted">Aşağıdaki linki paylaşabilirsiniz. Limit dolduğunda veya süre bittiğinde içerik kalıcı olarak silinir.</p>
+
+        <div class="copy-row">
+          <input id="share-url" type="text" readonly aria-label="Paylaşım bağlantısı">
+          <button id="copy-btn" class="btn btn-secondary" type="button">Kopyala</button>
+        </div>
+
+        <p id="result-meta" class="banner banner-info"></p>
+
+        <button id="new-note-btn" class="btn btn-secondary" type="button">
+          Yeni Not Oluştur
+        </button>
+      </section>
+    </main>
+
+    <footer>
+      Notlar veritabanına Fernet (AES-128-CBC + HMAC) ile şifrelenerek kaydedilir.
+    </footer>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
