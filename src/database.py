@@ -25,7 +25,8 @@ Base = declarative_base()
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(timezone.utc)  # noqa: UP017
+
 
 
 class SecretNote(Base):
