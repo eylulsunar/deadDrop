@@ -1,6 +1,10 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from pathlib import Path
+
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -23,6 +27,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="DeadDrop API", version="1.0.0", lifespan=lifespan)
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def index_page():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/s/{secret_id}", include_in_schema=False)
+def reveal_page():
+    return FileResponse(STATIC_DIR / "reveal.html")
 
 
 class SecretCreateRequest(BaseModel):

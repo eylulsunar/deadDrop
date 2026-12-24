@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeadDrop — Gizli Notu Görüntüle</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <a class="brand" href="/">Dead<span>Drop</span></a>
+        <p class="subtitle">Şifreli not görüntüleme ekranı</p>
+      </div>
+    </header>
+
+    <main class="card">
+      <section id="loading-section">
+        <p class="muted">Not durumu kontrol ediliyor...</p>
+      </section>
+
+      <section id="confirm-section" class="hidden">
+        <h2>Gizli Notu Açmak Üzeresiniz</h2>
+        <p id="confirm-meta" class="muted" style="margin-bottom: 1rem;"></p>
+
+        <div class="banner banner-info">
+          "Notu Görüntüle" butonuna tıkladığınızda kalan okunma hakkı 1 azalır.
+        </div>
+
+        <div id="passphrase-group" class="field hidden">
+          <label for="reveal-passphrase">Erişim Parolası</label>
+          <input
+            id="reveal-passphrase"
+            type="password"
+            autocomplete="off"
+            placeholder="Göndericinin belirlediği parolayı girin"
+          >
+        </div>
+
+        <div id="reveal-error" class="banner banner-danger hidden" role="alert"></div>
+
+        <button id="reveal-btn" class="btn btn-primary" type="button">
+          Notu Görüntüle
+        </button>
+      </section>
+
+      <section id="content-section" class="hidden">
+        <h2>Gizli Not</h2>
+        <p id="destroy-banner" class="banner"></p>
+        <pre id="secret-content" class="secret-box"></pre>
+
+        <div class="actions">
+          <button id="copy-content-btn" class="btn btn-secondary" type="button">İçeriği Kopyala</button>
+          <a class="btn btn-secondary" href="/">Yeni Not Oluştur</a>
+        </div>
+      </section>
+
+      <section id="gone-section" class="hidden">
+        <h2>Not Artık Mevcut Değil</h2>
+        <p id="gone-message" class="banner banner-danger" style="margin-top: 0.75rem;"></p>
+        <a class="btn btn-secondary" href="/">Yeni Not Oluştur</a>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/reveal.js" defer></script>
+</body>
+</html>

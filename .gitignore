@@ -8,3 +8,5 @@ build/
 *.log
 .vs/
 *.db
+.ruff_cache/
+.pytest_cache/
