@@ -20,9 +20,8 @@ jobs:
           cache: "pip"
 
       - name: Install dependencies
-        run: pip install --only-binary :all: -r requirements.txt
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: |
+          pip install --no-deps --only-binary :all: --require-hashes -r requirements.lock
 
       - name: Run Linter
         run: ruff check src/ tests/

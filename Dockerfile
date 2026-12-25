@@ -11,8 +11,8 @@ RUN groupadd --system appgroup \
     && useradd --system --gid appgroup --no-create-home appuser \
     && chown appuser:appgroup /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir --only-binary :all: -r requirements.txt
+COPY requirements.lock .
+RUN pip install --no-cache-dir --no-deps --only-binary :all: --require-hashes -r requirements.lock
 
 COPY --chown=appuser:appgroup src/ ./src/
 
