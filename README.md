@@ -1,5 +1,9 @@
 # DeadDrop
 
+## Takım
+- **Furkan Bayram Metin** (`242802023`) — GitHub: `@bayrammetin` — Backend, Frontend & Documentation
+- **Eylül Sunar** (`242802060`) — GitHub: `@eylulsunar` — Backend, DevOps & QA
+
 ## Proje Özeti
 DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-after-reading) mantığıyla paylaşmaya yarayan bir web uygulamasıdır. Girilen notlar veritabanında Fernet (AES-128-CBC + HMAC) ile şifrelenerek saklanır; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenir ve okunma limiti dolduğunda veya geçerlilik süresi (TTL) bittiğinde kayıt kalıcı olarak silinir.
 
@@ -7,6 +11,10 @@ DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-afte
 - **Canlı Uygulama:** [https://deaddrop-fti1.onrender.com](https://deaddrop-fti1.onrender.com)
 - **Health Check:** [https://deaddrop-fti1.onrender.com/health](https://deaddrop-fti1.onrender.com/health)
 - **API Dokümantasyonu (Swagger):** [https://deaddrop-fti1.onrender.com/docs](https://deaddrop-fti1.onrender.com/docs)
+- **Demo Video (Liste Dışı):** [https://youtu.be/9B_4DG6wwUg](https://youtu.be/9B_4DG6wwUg)
+  - `00:00` — Canlı ürün turu (Render Live, `/health`, TTL `410`, parolalı not oluşturma)
+  - `01:02` — Çekirdek mantık ve hata senaryosu (`403` hatalı parola, `200` okuma, çoklu okuma ve `410` imha)
+  - `01:58` — CI/CD ve YZ iş akışı (GitHub Actions, SonarCloud, AI günlüğü, `Dockerfile`, `requirements.lock`)
 
 > **Not:** Uygulama Render ücretsiz planında çalıştığı için hareketsizlik sonrasında uyku moduna geçebilir; ilk isteğin yanıtlanması 50 saniye veya daha fazla sürebilir.
 
@@ -36,3 +44,58 @@ Uygulama `[http://127.0.0.1:8000](http://127.0.0.1:8000)` adresinde, Swagger API
 ruff check src/ tests/
 pytest -v
 ```
+
+## Temel Özellikler
+- **Şifreli saklama:** Not metinleri sunucu tarafında Fernet (AES-128-CBC + HMAC) ile şifrelenir.
+- **Okunma limiti (`max_views`) ve TTL (`ttl_minutes`):** Limit dolduğunda veya süre bittiğinde not kalıcı olarak silinir (`410 Gone`).
+- **İsteğe bağlı parola koruması:** Parolalar PBKDF2-HMAC-SHA256 ile özetlenir; hatalı parolada not tüketilmeden `403 Forbidden` döner.
+- **Durum ve sağlık uçları:** `GET /health`, `GET /api/stats`, `POST /api/secrets` (`201`), `GET /api/secrets/{secret_id}/status`, `POST /api/secrets/{secret_id}/reveal`.
+- **Sade web arayüzü:** Harici CDN veya build adımı gerektirmeyen HTML, CSS ve JavaScript sayfaları (`/` ve `/s/{secret_id}`).
+
+## Teknoloji Yığını ve Güvenlik
+- **Backend & Veri:** Python 3.11+ (Docker/CI), FastAPI, SQLAlchemy (senkron), PostgreSQL (Render üretim) / SQLite (yerel geliştirme ve test)
+- **Test & Lint:** `pytest` (`16 passed`, `0 failed`) ve `ruff check src/ tests/`
+- **CI/CD & Analiz:** GitHub Actions (her PR ve `main` push'unda lint + test), SonarCloud (`Quality Gate passed`, Security ve Reliability `A`)
+- **Konteyner Güvenliği:** `python:3.11-slim`, root olmayan `appuser`, `/health` tabanlı `HEALTHCHECK`, SHA-256 hash doğrulamalı `requirements.lock`
+
+## Ortam Değişkenleri
+Örnek şablon `.env.example` dosyasında yer alır. Gerçek `.env` dosyası `.gitignore` kapsamındadır ve depoya eklenmez.
+
+| Değişken | Açıklama |
+|---|---|
+| `ENCRYPTION_KEY` | Geçerli Fernet anahtarı (zorunlu) |
+| `DATABASE_URL` | PostgreSQL bağlantı adresi; yerelde boş/yorum bırakıldığında SQLite kullanılır |
+
+## Proje Yapısı
+```text
+.
+├── .github/workflows/ci.yml   # GitHub Actions CI hattı
+├── docs/
+│   ├── 01_PRD.md              # Ürün gereksinim dokümanı
+│   ├── 02_ARCHITECTURE.md     # Sistem mimarisi, ERD, API özeti ve ADR
+│   ├── 03_AI_WORKFLOW.md      # YZ kullanım ve insan müdahalesi günlüğü
+│   └── 04_TEST_REPORT.md      # Test ortamı ve 16/16 test sonuç raporu
+├── src/
+│   ├── static/                # Web arayüzü (index/reveal HTML, JS, CSS)
+│   ├── config.py              # Ortam değişkeni ayarları
+│   ├── crypto.py              # Fernet ve PBKDF2-HMAC-SHA256 işlemleri
+│   ├── database.py            # SQLAlchemy modelleri ve oturum yönetimi
+│   └── main.py                # FastAPI uygulaması ve API uçları
+├── tests/
+│   ├── conftest.py            # İzole SQLite test ortamı
+│   ├── test_api.py            # API ve entegrasyon testleri (11 test)
+│   └── test_crypto.py         # Kriptografi birim testleri (5 test)
+├── AGENTS.md                  # YZ kodlama asistanı kuralları
+├── Dockerfile                 # Üretime hazır konteyner tanımı
+├── requirements.lock          # SHA-256 hash kilitli Linux Python 3.11 bağımlılıkları
+├── requirements.txt           # Bağımlılık listesi
+└── SUBMISSION.json            # Teslim meta verileri
+```
+
+## Dokümantasyon ve Bağlantılar
+- [Ürün Gereksinim Dokümanı (PRD)](docs/01_PRD.md)
+- [Sistem Mimarisi](docs/02_ARCHITECTURE.md)
+- [Yapay Zeka Kullanım ve Hata Günlüğü](docs/03_AI_WORKFLOW.md)
+- [Test Raporu](docs/04_TEST_REPORT.md)
+- [YZ Kodlama Kuralları](AGENTS.md)
+- [GitHub Actions Çalıştırmaları](https://github.com/eylulsunar/deadDrop/actions)
