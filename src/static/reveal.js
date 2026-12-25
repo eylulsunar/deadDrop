@@ -109,7 +109,7 @@ async function revealSecret() {
 revealBtn.addEventListener("click", revealSecret);
 passphraseInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
-    revealSecret();
+    void revealSecret();
   }
 });
 
@@ -122,4 +122,4 @@ copyContentBtn.addEventListener("click", async () => {
   }
 });
 
-checkStatus();
+void checkStatus();
