@@ -4,8 +4,8 @@
 Projenizin ne işe yaradığını 2–3 cümleyle açıklayın.
 
 ## Canlı Erişim
-- **Canlı Uygulama:** https://projeniz.onrender.com
-- **Health Check:** https://projeniz.onrender.com/health
+- **Canlı Uygulama:** https://deaddrop-fti1.onrender.com
+- **Health Check:** https://deaddrop-fti1.onrender.com/health
 
 ## Kurulum ve Çalıştırma
 ```bash
