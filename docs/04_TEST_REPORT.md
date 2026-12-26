@@ -47,3 +47,10 @@
 - **CI Hattı:** `.github/workflows/ci.yml` içindeki yer tutucu komut yerine Python 3.11 kurulumu, bağımlılık yükleme, `ruff check src/ tests/` ve `pytest -v` adımları eklendi.
 - **Tedarik Zinciri Güvenliği ve SonarCloud (PR #6):** Linux Python 3.11 bağımlılıkları SHA-256 hash'leriyle `requirements.lock` dosyasına kilitlendi; `Dockerfile` ve `ci.yml` üzerinde `--no-deps --only-binary :all: --require-hashes` etkinleştirildi ve SonarCloud `Quality Gate passed` alındı (Security/Reliability `A`, 0 açık bulgu).
 - **Canlı Dağıtım Doğrulaması (25.12.2026):** `https://deaddrop-fti1.onrender.com` üzerinde `/health` (`200 OK`), not oluşturma (`201 Created`), hatalı parola (`403 Forbidden`), doğru parola (`200 OK`), çoklu okuma sonrası imha (`410 Gone`) ve süre dolumu (`410 Gone`) akışları doğrulandı.
+
+
+## Bilinen Kısıtlar
+- **SQLite satır kilitleme sınırı:** Üretimdeki PostgreSQL ortamında eşzamanlı okuma yarışları `SELECT ... FOR UPDATE` (`with_for_update()`) ile engellenir; yerel/test SQLite veritabanı bu ifadeyi yok saydığından paralel okuma garantisi PostgreSQL içindir.
+- **Render ücretsiz plan uyku modu:** Hareketsizlikten sonra ilk istek 50 saniye veya daha fazla gecikebilir.
+- **Python 3.9 yerel uyumluluk notu:** Docker ve CI Python 3.11 kullanır; yerel Windows Python 3.9.1 geliştirme ortamı için `timezone.utc` ve `Optional[...]` korunmuş (`# noqa: UP017`, `# noqa: UP045`) ve `requirements.txt` içinde `< "3.10"` ortam koşulu eklenmiştir.
+- **Üretim imajı bağımlılıkları:** SonarCloud `S8544` kapsamında tek hash kilitli `requirements.lock` kullanıldığından test araçları (`pytest`, `ruff`) aynı kilit dosyasındadır.
