@@ -1,4 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 
 from src.database import SecretNote, utc_now
 
@@ -175,3 +177,19 @@ def test_stats_tracks_created_and_destroyed(client):
     client.post(f"/api/secrets/{secret_id}/reveal")
     after_destroy = client.get("/api/stats").json()
     assert after_destroy == {"total_created": 1, "total_destroyed": 1}
+
+
+def test_concurrent_single_view(client):
+    note = client.post("/api/secrets", json={"content": "once"}).json()
+    start = Barrier(2, timeout=5)
+
+    def reveal():
+        start.wait()
+        return client.post(f"/api/secrets/{note['id']}/reveal")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        requests = [pool.submit(reveal) for _ in range(2)]
+        responses = [request.result() for request in requests]
+
+    assert sorted(response.status_code for response in responses) == [200, 410]
+    assert client.get("/api/stats").json()["total_destroyed"] == 1

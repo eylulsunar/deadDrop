@@ -161,7 +161,11 @@ def reveal_secret(
     db: Session = DB_DEPENDENCY,
 ):
     query = db.query(SecretNote).filter(SecretNote.id == secret_id)
-    if db.get_bind().dialect.name == "postgresql":
+    dialect = db.get_bind().dialect.name
+    if dialect == "sqlite":
+        # Reserve the write lock before reading the remaining view count.
+        db.execute(text("BEGIN IMMEDIATE"))
+    elif dialect == "postgresql":
         query = query.with_for_update()
 
     note = query.first()
@@ -208,9 +212,10 @@ def reveal_secret(
     else:
         _log_access(db, note.id, "reveal", status.HTTP_200_OK)
 
+    remaining_views = note.remaining_views
     db.commit()
     return {
         "content": plain_content,
-        "remaining_views": max(note.remaining_views, 0),
+        "remaining_views": remaining_views,
         "destroyed": destroyed,
     }
