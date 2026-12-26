@@ -1,6 +1,5 @@
 import os
 
-from cryptography.fernet import Fernet
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -11,4 +10,4 @@ if DATABASE_URL.startswith("postgres://"):
 
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 if not ENCRYPTION_KEY:
-    ENCRYPTION_KEY = Fernet.generate_key().decode("utf-8")
+    raise RuntimeError("ENCRYPTION_KEY ortam değişkeni zorunludur.")
