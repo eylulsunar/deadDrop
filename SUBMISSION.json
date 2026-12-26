@@ -1,10 +1,10 @@
 {
   "project_name": "DeadDrop",
-  "live_url": "[https://deaddrop-fti1.onrender.com](https://deaddrop-fti1.onrender.com)",
-  "health_endpoint": "[https://deaddrop-fti1.onrender.com/health](https://deaddrop-fti1.onrender.com/health)",
-  "repo_url": "[https://github.com/eylulsunar/deadDrop](https://github.com/eylulsunar/deadDrop)",
-  "ci_run_url": "[https://github.com/eylulsunar/deadDrop/actions/runs/51802138029](https://github.com/eylulsunar/deadDrop/actions/runs/51802138029)",
-  "demo_video_url": "[https://youtu.be/9B_4DG6wwUg](https://youtu.be/9B_4DG6wwUg)",
+  "live_url": "https://deaddrop-fti1.onrender.com",
+  "health_endpoint": "https://deaddrop-fti1.onrender.com/health",
+  "repo_url": "https://github.com/eylulsunar/deadDrop",
+  "ci_run_url": "https://github.com/eylulsunar/deadDrop/actions/runs/51802138029",
+  "demo_video_url": "https://youtu.be/9B_4DG6wwUg",
   "demo_timestamps": {
     "live_product_walkthrough": "00:00",
     "core_logic_and_error_case": "01:02",
