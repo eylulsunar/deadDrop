@@ -48,7 +48,23 @@ erDiagram
 | `POST` | `/api/secrets/{secret_id}/reveal` | Parola doğrulaması yapar, içeriği çözer, hakkı düşürür ve hak 0 olduğunda siler | `200`, `403`, `410`, `422` |
 
 ## Mimari Kararlar (ADR)
-- **ADR-1 — Uygulama Düzeyinde Şifreleme ve Parola Özetleme:** Not metinleri veritabanına yazılmadan önce Fernet (`AES-128-CBC + HMAC`) ile şifrelenir; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenip doğrulanır. Böylece veritabanı sızıntısında düz metin içerik veya parola açığa çıkmaz.
-- **ADR-2 — Senkron SQLAlchemy ve Satır Kilitleme:** Veritabanı işlemleri senkron SQLAlchemy oturumlarıyla (`SessionLocal`) yönetilir; PostgreSQL üretim ortamında eşzamanlı okuma yarışlarını önlemek için `SELECT ... FOR UPDATE` (`with_for_update()`) kilitlemesi kullanılır. Yerel geliştirme ve `pytest` testleri SQLite üzerinde çalışır.
-- **ADR-3 — Harici Build Adımı Olmayan Web Arayüzü:** Frontend (`src/static/`) sade HTML, CSS ve JavaScript olarak doğrudan FastAPI tarafından sunulur; harici CDN bağımlılığı ve ayrı frontend derleme süreci gerektirmez.
-- **ADR-4 — Konteyner ve Tedarik Zinciri Sertleştirmesi:** `Dockerfile` Python 3.11 slim imajı üzerinde root olmayan `appuser`, `/health` tabanlı `HEALTHCHECK` ve dinamik `PORT` kullanır. Hem Docker hem de GitHub Actions CI, Linux Python 3.11 bağımlılıklarını SHA-256 hash doğrulamalı `requirements.lock` dosyasından (`--no-deps --only-binary :all: --require-hashes`) kurar.
+
+### ADR-01: Uygulama Düzeyinde Fernet Şifreleme ve PBKDF2-HMAC-SHA256
+- **Bağlam:** Hassas notların veritabanı sızıntısında dahi düz metin olarak açığa çıkmaması ve isteğe bağlı parolaların güvenle saklanması gerekiyordu.
+- **Karar:** Not içeriği veritabanına yazılmadan önce Fernet (`AES-128-CBC + HMAC`) ile şifrelenir; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenerek doğrulanır.
+- **Gerekçe:** Simetrik kimlik doğrulamalı şifreleme (`InvalidToken` kontrolüyle kurcalanma tespiti) ve Python standart kütüphanesiyle güvenli parola özeti düşük bağımlılıkla güçlü koruma sağlar.
+
+### ADR-02: Senkron SQLAlchemy ve PostgreSQL Satır Kilitleme
+- **Bağlam:** Tek kullanımlık bir nota aynı anda iki istek geldiğinde yarış durumu (race condition) nedeniyle iki kez okunması engellenmeliydi; ayrıca yerel testler kurulum gerektirmeden SQLite'ta çalışmalıydı.
+- **Karar:** Veri katmanı senkron SQLAlchemy oturumlarıyla (`SessionLocal`) kuruldu; okuma/imha işleminde `with_for_update()` satır kilitlemesi kullanılır.
+- **Gerekçe:** Render üzerindeki PostgreSQL ortamında `SELECT ... FOR UPDATE` eşzamanlı okuma çakışmalarını engellerken yerel `pytest` koşuları geçici SQLite üzerinde ek servis gerektirmeden çalışır.
+
+### ADR-03: Harici Build Adımı Olmayan Web Arayüzü
+- **Bağlam:** MVP süresi içinde hem kolay dağıtılan hem de harici CDN riski taşımayan sade bir arayüz gerekiyordu.
+- **Karar:** `src/static/` altındaki HTML, CSS ve JavaScript dosyaları ayrı bir frontend derleme aracı olmadan doğrudan FastAPI tarafından sunulur.
+- **Gerekçe:** Tek bir konteyner ve tek bir CI hattı ile bakım maliyeti düşer ve canlı dağıtım süresi kısalır.
+
+### ADR-04: Konteyner Sertleştirmesi ve Hash Kilitli Bağımlılıklar
+- **Bağlam:** SonarCloud analizinde bağımlılıkların hash doğrulamasız kurulmasına dair `S8544` güvenlik uyarıları ortaya çıktı.
+- **Karar:** `Dockerfile` Python 3.11 slim üzerinde root olmayan `appuser`, `/health` `HEALTHCHECK` ve dinamik `PORT` ile yapılandırıldı; hem Docker hem GitHub Actions CI, `requirements.lock` dosyasını `--no-deps --only-binary :all: --require-hashes` ile kurar.
+- **Gerekçe:** Tedarik zinciri bütünlüğü istisna (`Accepted`) eklenmeden doğrudan teknik çözümle güvenceye alınır ve kalite kapısı `Quality Gate passed` durumuna gelir.
