@@ -1,13 +1,15 @@
+import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import Event, Thread
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import delete, text, update
 from sqlalchemy.orm import Session
 
 from src.crypto import (
@@ -16,13 +18,29 @@ from src.crypto import (
     hash_passphrase,
     verify_passphrase,
 )
-from src.database import AccessLog, SecretNote, SystemStat, get_db, init_db, utc_now
+from src.database import (
+    AccessLog,
+    SecretNote,
+    SessionLocal,
+    SystemStat,
+    get_db,
+    init_db,
+    utc_now,
+)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    yield
+    _cleanup_expired()
+    stop = Event()
+    worker = Thread(target=_cleanup_loop, args=(stop,), daemon=True)
+    worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        worker.join()
 
 
 app = FastAPI(title="DeadDrop API", version="1.0.0", lifespan=lifespan)
@@ -67,12 +85,27 @@ def _log_access(
 
 
 def _increment_stat(db: Session, created: int = 0, destroyed: int = 0) -> None:
-    stat = db.get(SystemStat, 1)
-    if stat is None:
-        stat = SystemStat(id=1, total_created=0, total_destroyed=0)
-        db.add(stat)
-    stat.total_created += created
-    stat.total_destroyed += destroyed
+    db.execute(
+        update(SystemStat).where(SystemStat.id == 1).values(
+            total_created=SystemStat.total_created + created,
+            total_destroyed=SystemStat.total_destroyed + destroyed,
+        )
+    )
+
+
+def _cleanup_expired() -> None:
+    with SessionLocal.begin() as db:
+        result = db.execute(delete(SecretNote).where(SecretNote.expires_at <= utc_now()))
+        if result.rowcount:
+            _increment_stat(db, destroyed=result.rowcount)
+
+
+def _cleanup_loop(stop: Event) -> None:
+    while not stop.wait(60):
+        try:
+            _cleanup_expired()
+        except Exception:
+            logging.getLogger(__name__).exception("Süresi dolan notlar temizlenemedi.")
 
 
 @app.get("/health")
@@ -136,8 +169,9 @@ def secret_status(secret_id: str, db: Session = DB_DEPENDENCY):
         )
 
     if _ensure_utc(note.expires_at) <= utc_now():
-        db.delete(note)
-        _increment_stat(db, destroyed=1)
+        result = db.execute(delete(SecretNote).where(SecretNote.id == secret_id))
+        if result.rowcount:
+            _increment_stat(db, destroyed=1)
         _log_access(db, None, "expired", status.HTTP_410_GONE)
         db.commit()
         raise HTTPException(

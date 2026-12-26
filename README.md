@@ -1,7 +1,7 @@
 # DeadDrop
 
 ## Proje Özeti
-DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-after-reading) mantığıyla paylaşmaya yarayan bir web uygulamasıdır. Girilen notlar veritabanında Fernet (AES-128-CBC + HMAC) ile şifrelenerek saklanır; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenir ve okunma limiti dolduğunda veya geçerlilik süresi (TTL) bittiğinde kayıt kalıcı olarak silinir.
+DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-after-reading) mantığıyla paylaşmaya yarayan bir web uygulamasıdır. Girilen notlar veritabanında Fernet (AES-128-CBC + HMAC) ile şifrelenerek saklanır; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenir ve okunma limiti dolduğunda kayıt silinir. Süresi dolan notlara erişim hemen kapanır. Uygulama bu kayıtları açılışta, ardından her 60 saniyede bir veya erişim sırasında siler.
 
 ## Canlı Erişim
 - **Canlı Uygulama:** https://deaddrop-fti1.onrender.com
@@ -44,14 +44,14 @@ pytest -v
 
 ## Temel Özellikler
 - **Şifreli saklama:** Not metinleri sunucu tarafında Fernet (AES-128-CBC + HMAC) ile şifrelenir.
-- **Okunma limiti (`max_views`) ve TTL (`ttl_minutes`):** Limit dolduğunda veya süre bittiğinde not kalıcı olarak silinir (`410 Gone`).
+- **Okunma limiti (`max_views`) ve TTL (`ttl_minutes`):** Limit dolduğunda veya süre bittiğinde erişim kapanır (`410 Gone`).
 - **İsteğe bağlı parola koruması:** Parolalar PBKDF2-HMAC-SHA256 ile özetlenir; hatalı parolada not tüketilmeden `403 Forbidden` döner.
 - **Durum ve sağlık uçları:** `GET /health`, `GET /api/stats`, `POST /api/secrets` (`201`), `GET /api/secrets/{secret_id}/status`, `POST /api/secrets/{secret_id}/reveal`.
 - **Sade web arayüzü:** Harici CDN veya build adımı gerektirmeyen HTML, CSS ve JavaScript sayfaları (`/` ve `/s/{secret_id}`).
 
 ## Teknoloji Yığını ve Güvenlik
 - **Backend ve Veri:** Python 3.11+ (Docker/CI; yerel Windows Python 3.9 uyumluluğu `requirements.txt` ve `# noqa: UP017/UP045` ile korunmuştur), FastAPI, SQLAlchemy (senkron), PostgreSQL (Render üretim) / SQLite (yerel geliştirme ve test)
-- **Test ve Lint:** `pytest` (`16 passed`, `0 failed`) ve `ruff check src/ tests/`
+- **Test ve Lint:** `pytest` ve `ruff check src/ tests/`
 - **CI/CD ve Analiz:** GitHub Actions (her PR ve `main` push'unda lint + test), SonarCloud (`Quality Gate passed`, Security ve Reliability `A`)
 - **Konteyner Güvenliği:** `python:3.11-slim`, root olmayan `appuser`, `/health` tabanlı `HEALTHCHECK`, dinamik `PORT`, SHA-256 hash doğrulamalı `requirements.lock`
 
@@ -60,7 +60,7 @@ pytest -v
 
 | Değişken | Açıklama |
 |---|---|
-| `ENCRYPTION_KEY` | Geçerli Fernet anahtarı (üretim ortamında sabit tanımlanması zorunludur) |
+| `ENCRYPTION_KEY` | Geçerli Fernet anahtarı (tüm ortamlarda sabit tanımlanması zorunludur) |
 | `DATABASE_URL` | PostgreSQL bağlantı adresi; yerelde yorum (`#`) olarak bırakıldığında SQLite kullanılır |
 
 ## Proje Yapısı

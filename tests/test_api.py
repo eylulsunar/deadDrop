@@ -193,3 +193,21 @@ def test_concurrent_single_view(client):
 
     assert sorted(response.status_code for response in responses) == [200, 410]
     assert client.get("/api/stats").json()["total_destroyed"] == 1
+
+
+def test_startup_removes_expired_notes_without_access(db_session):
+    from fastapi.testclient import TestClient
+
+    from src.main import app
+
+    expired = SecretNote(encrypted_content="old", expires_at=utc_now() - timedelta(minutes=1))
+    active = SecretNote(encrypted_content="new", expires_at=utc_now() + timedelta(minutes=1))
+    db_session.add_all([expired, active])
+    db_session.flush()
+    expired_id, active_id = expired.id, active.id
+    db_session.commit()
+
+    with TestClient(app) as client:
+        assert db_session.get(SecretNote, expired_id) is None
+        assert db_session.get(SecretNote, active_id) is not None
+        assert client.get("/api/stats").json()["total_destroyed"] == 1
