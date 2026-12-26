@@ -1,17 +1,13 @@
 # DeadDrop
 
-## Takım
-- **Furkan Bayram Metin** (`242802023`) — GitHub: `@bayrammetin` — Backend, Frontend & Documentation
-- **Eylül Sunar** (`242802060`) — GitHub: `@eylulsunar` — Backend, DevOps & QA
-
 ## Proje Özeti
 DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-after-reading) mantığıyla paylaşmaya yarayan bir web uygulamasıdır. Girilen notlar veritabanında Fernet (AES-128-CBC + HMAC) ile şifrelenerek saklanır; isteğe bağlı erişim parolaları PBKDF2-HMAC-SHA256 ile özetlenir ve okunma limiti dolduğunda veya geçerlilik süresi (TTL) bittiğinde kayıt kalıcı olarak silinir.
 
 ## Canlı Erişim
-- **Canlı Uygulama:** [https://deaddrop-fti1.onrender.com](https://deaddrop-fti1.onrender.com)
-- **Health Check:** [https://deaddrop-fti1.onrender.com/health](https://deaddrop-fti1.onrender.com/health)
-- **API Dokümantasyonu (Swagger):** [https://deaddrop-fti1.onrender.com/docs](https://deaddrop-fti1.onrender.com/docs)
-- **Demo Video (Liste Dışı):** [https://youtu.be/9B_4DG6wwUg](https://youtu.be/9B_4DG6wwUg)
+- **Canlı Uygulama:** https://deaddrop-fti1.onrender.com
+- **Health Check:** https://deaddrop-fti1.onrender.com/health
+- **API Dokümantasyonu (Swagger):** https://deaddrop-fti1.onrender.com/docs
+- **Demo Video (Liste Dışı):** https://youtu.be/9B_4DG6wwUg
   - `00:00` — Canlı ürün turu (Render Live, `/health`, TTL `410`, parolalı not oluşturma)
   - `01:02` — Çekirdek mantık ve hata senaryosu (`403` hatalı parola, `200` okuma, çoklu okuma ve `410` imha)
   - `01:58` — CI/CD ve YZ iş akışı (GitHub Actions, SonarCloud, AI günlüğü, `Dockerfile`, `requirements.lock`)
@@ -25,10 +21,11 @@ DeadDrop, parola, API anahtarı veya geçici metinleri oku-ve-imha-et (burn-afte
 cp .env.example .env
 # .env içindeki ENCRYPTION_KEY değerini geçerli bir Fernet anahtarı ile değiştirin:
 # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-# Yerelde PostgreSQL kullanmayacaksanız DATABASE_URL satırını boş/yorum bırakın (SQLite kullanılır).
+# Yerelde PostgreSQL kullanmayacaksanız DATABASE_URL satırını yorum (#) olarak bırakın (SQLite kullanılır).
 docker build -t deaddrop .
 docker run --rm -p 8000:8000 --env-file .env deaddrop
 ```
+*(Depoda `docker-compose.yml` bulunmadığından konteyner doğrudan `Dockerfile` üzerinden derlenip çalıştırılır.)*
 
 ### Yerel Python Ortamı ile Çalıştırma
 ```bash
@@ -37,7 +34,7 @@ source .venv/bin/activate  # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn src.main:app --reload
 ```
-Uygulama `[http://127.0.0.1:8000](http://127.0.0.1:8000)` adresinde, Swagger API dokümantasyonu `[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)` adresinde açılır.
+Uygulama `http://127.0.0.1:8000` adresinde, Swagger API dokümantasyonu `http://127.0.0.1:8000/docs` adresinde açılır.
 
 ### Test ve Lint
 ```bash
@@ -53,18 +50,18 @@ pytest -v
 - **Sade web arayüzü:** Harici CDN veya build adımı gerektirmeyen HTML, CSS ve JavaScript sayfaları (`/` ve `/s/{secret_id}`).
 
 ## Teknoloji Yığını ve Güvenlik
-- **Backend & Veri:** Python 3.11+ (Docker/CI), FastAPI, SQLAlchemy (senkron), PostgreSQL (Render üretim) / SQLite (yerel geliştirme ve test)
-- **Test & Lint:** `pytest` (`16 passed`, `0 failed`) ve `ruff check src/ tests/`
-- **CI/CD & Analiz:** GitHub Actions (her PR ve `main` push'unda lint + test), SonarCloud (`Quality Gate passed`, Security ve Reliability `A`)
-- **Konteyner Güvenliği:** `python:3.11-slim`, root olmayan `appuser`, `/health` tabanlı `HEALTHCHECK`, SHA-256 hash doğrulamalı `requirements.lock`
+- **Backend ve Veri:** Python 3.11+ (Docker/CI; yerel Windows Python 3.9 uyumluluğu `requirements.txt` ve `# noqa: UP017/UP045` ile korunmuştur), FastAPI, SQLAlchemy (senkron), PostgreSQL (Render üretim) / SQLite (yerel geliştirme ve test)
+- **Test ve Lint:** `pytest` (`16 passed`, `0 failed`) ve `ruff check src/ tests/`
+- **CI/CD ve Analiz:** GitHub Actions (her PR ve `main` push'unda lint + test), SonarCloud (`Quality Gate passed`, Security ve Reliability `A`)
+- **Konteyner Güvenliği:** `python:3.11-slim`, root olmayan `appuser`, `/health` tabanlı `HEALTHCHECK`, dinamik `PORT`, SHA-256 hash doğrulamalı `requirements.lock`
 
 ## Ortam Değişkenleri
 Örnek şablon `.env.example` dosyasında yer alır. Gerçek `.env` dosyası `.gitignore` kapsamındadır ve depoya eklenmez.
 
 | Değişken | Açıklama |
 |---|---|
-| `ENCRYPTION_KEY` | Geçerli Fernet anahtarı (zorunlu) |
-| `DATABASE_URL` | PostgreSQL bağlantı adresi; yerelde boş/yorum bırakıldığında SQLite kullanılır |
+| `ENCRYPTION_KEY` | Geçerli Fernet anahtarı (üretim ortamında sabit tanımlanması zorunludur) |
+| `DATABASE_URL` | PostgreSQL bağlantı adresi; yerelde yorum (`#`) olarak bırakıldığında SQLite kullanılır |
 
 ## Proje Yapısı
 ```text
@@ -74,7 +71,7 @@ pytest -v
 │   ├── 01_PRD.md              # Ürün gereksinim dokümanı
 │   ├── 02_ARCHITECTURE.md     # Sistem mimarisi, ERD, API özeti ve ADR
 │   ├── 03_AI_WORKFLOW.md      # YZ kullanım ve insan müdahalesi günlüğü
-│   └── 04_TEST_REPORT.md      # Test ortamı ve 16/16 test sonuç raporu
+│   └── 04_TEST_REPORT.md      # Test stratejisi, komutlar, sonuçlar ve kısıtlar
 ├── src/
 │   ├── static/                # Web arayüzü (index/reveal HTML, JS, CSS)
 │   ├── config.py              # Ortam değişkeni ayarları
@@ -99,3 +96,7 @@ pytest -v
 - [Test Raporu](docs/04_TEST_REPORT.md)
 - [YZ Kodlama Kuralları](AGENTS.md)
 - [GitHub Actions Çalıştırmaları](https://github.com/eylulsunar/deadDrop/actions)
+
+## Takım
+- **Furkan Bayram Metin** (`242802023`) — GitHub: `@bayrammetin` — Backend, Frontend & Documentation
+- **Eylül Sunar** (`242802060`) — GitHub: `@eylulsunar` — Backend, DevOps & QA
