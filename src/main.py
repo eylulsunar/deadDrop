@@ -154,7 +154,7 @@ def create_secret(
         "id": note.id,
         "share_url": f"{base_url}/s/{note.id}",
         "remaining_views": note.remaining_views,
-        "expires_at": note.expires_at.isoformat(),
+        "expires_at": _ensure_utc(note.expires_at).isoformat(),
         "requires_passphrase": note.passphrase_hash is not None,
     }
 

@@ -211,3 +211,10 @@ def test_startup_removes_expired_notes_without_access(db_session):
         assert db_session.get(SecretNote, expired_id) is None
         assert db_session.get(SecretNote, active_id) is not None
         assert client.get("/api/stats").json()["total_destroyed"] == 1
+
+
+def test_expiration_is_consistent_in_utc(client):
+    note = client.post("/api/secrets", json={"content": "utc"}).json()
+    status = client.get(f"/api/secrets/{note['id']}/status").json()
+    assert note["expires_at"].endswith("+00:00")
+    assert note["expires_at"] == status["expires_at"]
